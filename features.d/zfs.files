@@ -1,2 +1,3 @@
 /usr/sbin/zfs
 /usr/sbin/zpool
+/etc/zfs/zpool.cache
