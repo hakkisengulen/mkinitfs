@@ -243,7 +243,17 @@ relocate_mount() {
 # find the dirs under ALPINE_MNT that are boot repositories
 find_boot_repositories() {
 	if [ -n "$ALPINE_REPO" ]; then
-		echo "$ALPINE_REPO"
+		for ALPINE_REPO_LINE in $(echo "$ALPINE_REPO" | tr ',' ' ' ); do
+			if is_url "$ALPINE_REPO_LINE"; then
+				echo "$ALPINE_REPO_LINE"
+			elif [ -d "$ALPINE_REPO_LINE" ];then
+				echo "$ALPINE_REPO_LINE"
+			elif [ "$ALPINE_REPO_LINE" = "auto" ]; then
+				find /media/* -name .boot_repository -type f -maxdepth 3 \
+					| sed 's:/.boot_repository$::'
+			fi
+		done
+		unset ALPINE_REPO_LINE
 	else
 		find /media/* -name .boot_repository -type f -maxdepth 3 \
 			| sed 's:/.boot_repository$::'
