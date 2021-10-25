@@ -36,7 +36,6 @@ unpack_apkovl() {
 	local ovl="$1"
 	local dest="$2"
 	local suffix=${ovl##*.}
-	local i
 	ovlfiles=/tmp/ovlfiles
 	if [ "$suffix" = "gz" ]; then
 		tar -C "$dest" -zxvf "$ovl" > $ovlfiles
@@ -195,14 +194,14 @@ configure_ip() {
 			return 1
 		fi
 		ebegin "Obtaining IP via DHCP ($device)"
-		ifconfig "$device" 0.0.0.0
+		ip link set up dev "$device"
 		udhcpc -i "$device" -f -q
 		eend $?
 	else
 		# manual configuration
 		[ -n "$client_ip" -a -n "$netmask" ] || return
 		ebegin "Setting IP ($device)"
-		if ifconfig "$device" "$client_ip" netmask "$netmask"; then
+		if ip addr add "$client_ip"/"$netmask" brd + dev "$device" && ip link set up dev "$device" ; then
 			[ -z "$gw_ip" ] || ip route add 0.0.0.0/0 via "$gw_ip" dev "$device"
 		fi
 		eend $?
