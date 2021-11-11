@@ -1,0 +1,13 @@
+/sbin/umount.nfs
+/sbin/nfsdcltrack
+/sbin/mount.nfs
+/sbin/umount.nfs4
+/sbin/mount.nfs4
+/usr/sbin/nfsstat
+/usr/sbin/nfsidmap
+/usr/sbin/nfsdclddb
+/usr/sbin/nfsconf
+/usr/sbin/nfsdcld
+/usr/sbin/nfsdclnts
+/usr/sbin/rpc.nfsd
+/usr/sbin/nfsiostat
