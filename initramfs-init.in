@@ -605,6 +605,11 @@ fi
 
 mount -t tmpfs -o $rootflags tmpfs $sysroot
 
+# workaround for 3.15. See https://gitlab.alpinelinux.org/alpine/mkinitfs/-/issues/24
+mkdir -p /etc/ssl1.1
+ln -s /etc/ssl/cert.pem /etc/ssl1.1/cert.pem
+ln -s /etc/ssl/certs /etc/ssl1.1/certs
+
 if [ -z "$KOPT_apkovl" ]; then
 	# Not manually set, use the apkovl found by nlplug
 	if [ -e /tmp/apkovls ]; then
