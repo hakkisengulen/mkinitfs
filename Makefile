@@ -38,6 +38,8 @@ CONF_FILES	:= mkinitfs.conf \
 		features.d/nbd.modules \
 		features.d/network.files \
 		features.d/network.modules \
+		features.d/nfs.files \
+		features.d/nfs.modules\
 		features.d/nvme.modules \
 		features.d/ocfs2.modules \
 		features.d/raid.files \

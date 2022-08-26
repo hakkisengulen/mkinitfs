@@ -510,8 +510,13 @@ if [ -n "$KOPT_root" ]; then
 	fi
 
 	ebegin "Mounting root"
-	nlplug-findfs $cryptopts -p /sbin/mdev ${KOPT_debug_init:+-d} \
+	if echo $KOPT_root | grep -q :/ ; then
+		configure_ip
+		mount -t $KOPT_rootfstype -o $KOPT_rootflags $KOPT_root $sysroot
+	else
+		nlplug-findfs $cryptopts -p /sbin/mdev ${KOPT_debug_init:+-d} \
 		$KOPT_root
+	fi
 
 	if echo "$KOPT_modules $rootfstype" | grep -qw btrfs; then
 		/sbin/btrfs device scan >/dev/null || \
