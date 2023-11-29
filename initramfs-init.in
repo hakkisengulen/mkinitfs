@@ -375,8 +375,8 @@ $MOCK mount -t tmpfs -o nodev,nosuid,noexec shm /dev/shm
 set -- $(cat "$ROOT"/proc/cmdline)
 
 myopts="alpine_dev autodetect autoraid chart cryptroot cryptdm cryptheader cryptoffset
-	cryptdiscards cryptkey debug_init dma init init_args keep_apk_new modules ovl_dev
-	pkgs quiet root_size root usbdelay ip alpine_repo apkovl alpine_start splash
+	cryptdiscards cryptkey cryptsc debug_init dma init init_args keep_apk_new modules ovl_dev
+	passkeystore pkgs quiet root_size root usbdelay ip alpine_repo apkovl alpine_start splash
 	blacklist overlaytmpfs overlaytmpfsflags rootfstype rootflags nbd resume s390x_net
 	dasd ssh_key BOOTIF zfcp uevent_buf_size"
 
@@ -506,7 +506,7 @@ if grep -q VMware /sys/devices/virtual/dmi/id/sys_vendor 2>/dev/null; then
 	modprobe -a ata_piix mptspi sr-mod
 fi
 
-if [ -n "$KOPT_cryptroot" ]; then
+if [ ! -n "$KOPT_cryptsc" ] && [ -n "$KOPT_cryptroot" ]; then
 	cryptopts="-c ${KOPT_cryptroot}"
 	if [ "$KOPT_cryptdiscards" = "yes" ]; then
 		cryptopts="$cryptopts -D"
@@ -543,6 +543,36 @@ if [ -n "$KOPT_root" ]; then
 	$MOCK nlplug-findfs $cryptopts -p /sbin/mdev ${KOPT_debug_init:+-d} \
 		${KOPT_uevent_buf_size:+-U $KOPT_uevent_buf_size} \
 		$KOPT_root
+
+	if [ -n "$KOPT_cryptsc" ]; then
+		if ! gpg --batch --quiet --no-tty --card-status >/dev/null 2>&1; then
+			echo "Insert smart card to continue booting."
+			until gpg --batch --quiet --no-tty --card-status; do
+				sleep 1
+			done >/dev/null 2>&1
+		fi
+
+		if [ "$KOPT_passkeystore" = yes ]; then
+			mkdir -p "$ROOT"/media/passkey
+			mount -t vfat LABEL=PASSKEY "$ROOT"/media/passkey
+			cryptsc_keyring=/media/passkey/.config/cryptsetup/keyring.gpg
+			cryptsc_key=/media/passkey/.config/cryptsetup/${KOPT_cryptdm}_cryptkey.gpg
+		else
+			# Import cryptographic key material from within initfs
+			cryptsc_keyring=/root/.config/cryptsetup/keyring.gpg
+			cryptsc_key=/root/.config/cryptsetup/${KOPT_cryptdm}_cryptkey.gpg
+		fi
+		gpg --batch --quiet --no-tty --ignore-time-conflict --import "$cryptsc_keyring" >/dev/null
+
+		export GPG_TTY="/dev/tty0"
+		until gpg --decrypt "$cryptsc_key" | cryptsetup open --type=luks --key-file=- "$KOPT_cryptroot" "$KOPT_cryptdm"; do
+			printf "Pinentry failed. Retry (y/n)? "
+			read -n1 -rs yn
+			if ! [ -z "${yn#[Yy]}" ]; then
+				break
+			fi
+		done 2>/dev/null
+	fi
 
 	if [ "$SINGLEMODE" = "yes" ]; then
 		echo "Entering single mode. Type 'exit' to continue booting."
