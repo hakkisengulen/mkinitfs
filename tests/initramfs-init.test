@@ -69,7 +69,7 @@ fake_serial_devices() {
 }
 
 fake_ifaces() {
-	local n=1
+	n=1
 	mkdir -p usr/share/udhcpc
 	touch usr/share/udhcpc/default.script
 	for i; do

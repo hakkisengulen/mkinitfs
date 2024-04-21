@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/ash
 
 # initramfs for testing nlplug-findfs
 # Copyright (c) 2022-2023 Kaarle Ritvanen

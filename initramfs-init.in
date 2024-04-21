@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/busybox ash
 
 # this is the init script version
 VERSION=@VERSION@

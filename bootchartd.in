@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/ash
 #
 # Bootchart logger script
 # Ziga Mahkovec  <ziga.mahkovec@klika.si>

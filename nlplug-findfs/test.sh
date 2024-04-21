@@ -1,4 +1,4 @@
-#!/bin/sh -e
+#!/bin/ash -e
 
 # Test utility for nlplug-findfs
 # Copyright (c) 2022-2023 Kaarle Ritvanen
