@@ -7,4 +7,4 @@
 /etc/mdev.conf
 /sbin/nlplug-findfs
 /etc/mkinitfs/mkinitfs.conf
-/usr/lib/inithooks/*
+/etc/mkinitfs/features.d/*.hook

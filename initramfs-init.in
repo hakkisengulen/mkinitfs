@@ -7,7 +7,7 @@ SINGLEMODE=no
 sysroot="$ROOT"/sysroot
 splashfile=/.splash.ctrl
 repofile="$ROOT"/tmp/repositories
-hooksdir="$ROOT"/usr/lib/inithooks
+hooksdir="$ROOT"/etc/mkinitfs/features.d
 
 # some helpers
 ebegin() {
@@ -33,9 +33,7 @@ eend() {
 	fi
 }
 
-features=$(awk -F= '/^features=/ {
-    gsub(/"/, "", $2); print $2
-}' "$ROOT"/etc/mkinitfs/mkinitfs.conf 2>/dev/null)
+features=$(busybox grep '^features=' "$ROOT"/etc/mkinitfs/mkinitfs.conf 2>/dev/null | busybox cut -d= -f2 | busybox tr -d '"')
 
 : "${features:=base}"
 

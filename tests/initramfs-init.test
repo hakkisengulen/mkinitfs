@@ -99,15 +99,14 @@ fake_ifaces() {
 	}
 
 fake_hooks() {
-	mkdir -p usr/lib/inithooks
-	mkdir -p etc/mkinitfs
+	mkdir -p etc/mkinitfs/features.d
 
 	if [ $# -gt 0 ]; then
 		echo "features=\"base $*\"" > etc/mkinitfs/mkinitfs.conf
 	fi
 
 	for feature; do
-		cat > usr/lib/inithooks/$feature.hook <<-EOF
+		cat > etc/mkinitfs/features.d/$feature.hook <<-EOF
 			early() { echo "early:$feature"; }
 			hook() { echo "hook:$feature"; }
 			late() { echo "late:$feature"; }
@@ -116,7 +115,7 @@ fake_hooks() {
 		EOF
 	done
 	# Also create a base.hook since that's the default feature
-	cat > usr/lib/inithooks/base.hook <<-EOF
+	cat > etc/mkinitfs/features.d/base.hook <<-EOF
 		early() { echo "early:base"; }
 		hook() { echo "hook:base"; }
 		late() { echo "late:base"; }
