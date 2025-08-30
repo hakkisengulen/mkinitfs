@@ -7,6 +7,7 @@ SINGLEMODE=no
 sysroot="$ROOT"/sysroot
 splashfile=/.splash.ctrl
 repofile="$ROOT"/tmp/repositories
+hooksdir="$ROOT"/lib/inithooks
 
 # some helpers
 ebegin() {
@@ -28,9 +29,47 @@ eend() {
 			echo -n "$last_emsg "
 		fi
 		echo "failed. $*"
-		echo "initramfs emergency recovery shell launched. Type 'exit' to continue boot"
-		/bin/busybox sh
+		emergency_shell "Type 'exit' to continue boot"
 	fi
+}
+
+features=$(awk -F= '/^features=/ {
+    gsub(/"/, "", $2); print $2
+}' "$ROOT"/etc/mkinitfs/mkinitfs.conf 2>/dev/null)
+
+: "${features:=base}"
+
+run_hooks () {
+  local stage="$1"
+  local ordered
+
+  # Reverse order for cleanup
+  if [ "$stage" = cleanup ]; then
+    ordered=$(echo "$features" | tr ' ' '\n' | tac)
+  else
+    ordered=$(echo "$features" | tr ' ' '\n')
+  fi
+
+  for feature in $ordered; do
+    for hookfile in "$hooksdir/$feature.hook"; do
+      [ -r "$hookfile" ] || continue
+      . "$hookfile"
+      if type "$stage" >/dev/null 2>&1; then
+        "$stage" || echo "[$feature] $stage failed" > /dev/kmsg
+      fi
+    done
+  done
+}
+
+emergency_shell() {
+	local msg="$1"
+	run_hooks emergency
+	[ "$KOPT_splash" != "no" ] && echo exit > $sysroot/$splashfile 2>/dev/null
+	echo "initramfs emergency recovery shell launched"
+	if [ -n "$msg" ]; then
+		echo "$msg"
+	fi
+	exec /bin/busybox sh
 }
 
 unpack_apkovl() {
@@ -507,6 +546,8 @@ $MOCK mount -t tmpfs -o nodev,nosuid,noexec shm /dev/shm
 #  acpi_osi="!Windows 2006" xen-pciback.hide=(01:00.0)
 set -- $(cat "$ROOT"/proc/cmdline)
 
+run_hooks early
+
 myopts="BOOTIF
 	alpine_repo
 	aoe
@@ -683,6 +724,8 @@ if grep -q VMware "$ROOT"/sys/devices/virtual/dmi/id/sys_vendor 2>/dev/null; the
 	$MOCK modprobe -a ata_piix mptspi sr-mod
 fi
 
+run_hooks hook
+
 if [ -n "$KOPT_cryptroot" ]; then
 	cryptopts="-c ${KOPT_cryptroot}"
 	if [ "$KOPT_cryptdiscards" = "yes" ]; then
@@ -812,9 +855,13 @@ if [ -n "$KOPT_root" ]; then
 		fi
 	done
 	$MOCK sync
+
+	run_hooks late
+
+	run_hooks cleanup
+
 	exec switch_root $switch_root_opts $sysroot $chart_init "$KOPT_init" $KOPT_init_args
-	echo "initramfs emergency recovery shell launched"
-	exec /bin/busybox sh
+	emergency_shell
 fi
 
 resume_from_disk
@@ -1080,10 +1127,7 @@ if [ "$KOPT_chart" = yes ]; then
 fi
 
 if [ ! -x "${sysroot}${KOPT_init}" ]; then
-	[ "$KOPT_splash" != "no" ] && echo exit > $sysroot/$splashfile
-	echo "$KOPT_init not found in new root. Launching emergency recovery shell"
-	echo "Type exit to continue boot."
-	/bin/busybox sh
+	emergency_shell "$KOPT_init not found in new root. Type exit to continue boot."
 fi
 
 # switch over to new root
@@ -1097,9 +1141,12 @@ sync
 
 [ "$KOPT_splash" = "init" ] && echo exit > $sysroot/$splashfile
 echo ""
+
+run_hooks late
+
+run_hooks cleanup
+
 exec switch_root $switch_root_opts $sysroot $chart_init "$KOPT_init" $KOPT_init_args
 
-[ "$KOPT_splash" != "no" ] && echo exit > $sysroot/$splashfile
-echo "initramfs emergency recovery shell launched"
-exec /bin/busybox sh
+emergency_shell
 reboot

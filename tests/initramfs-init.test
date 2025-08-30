@@ -33,7 +33,13 @@ init_tests \
 	initramfs_init_mount_usr \
 	initramfs_init_autodetect_serial_setconsole \
 	initramfs_init_autodetect_serial_setconsole_dmi_notfound \
-	initramfs_init_autodetect_serial_setconsole_dmi_match
+	initramfs_init_autodetect_serial_setconsole_dmi_match \
+	initramfs_init_hooks_execution_order \
+	initramfs_init_hooks_cleanup_reverse_order \
+	initramfs_init_hooks_emergency_called \
+	initramfs_init_hooks_all_stages_called \
+	initramfs_init_emergency_shell_with_message \
+	initramfs_init_emergency_shell_eend_failure
 
 fake_cmdline() {
 	mkdir -p proc
@@ -90,6 +96,33 @@ fake_ifaces() {
 		printf "02:00:00:00:00:%.2x\n" $n > sys/class/net/$i/address
 		n=$((n+1))
 	done
+	}
+
+fake_hooks() {
+	mkdir -p lib/inithooks
+	mkdir -p etc/mkinitfs
+
+	if [ $# -gt 0 ]; then
+		echo "features=\"base $*\"" > etc/mkinitfs/mkinitfs.conf
+	fi
+
+	for feature; do
+		cat > lib/inithooks/$feature.hook <<-EOF
+			early() { echo "early:$feature"; }
+			hook() { echo "hook:$feature"; }
+			late() { echo "late:$feature"; }
+			cleanup() { echo "cleanup:$feature"; }
+			emergency() { echo "emergency:$feature"; }
+		EOF
+	done
+	# Also create a base.hook since that's the default feature
+	cat > lib/inithooks/base.hook <<-EOF
+		early() { echo "early:base"; }
+		hook() { echo "hook:base"; }
+		late() { echo "late:base"; }
+		cleanup() { echo "cleanup:base"; }
+		emergency() { echo "emergency:base"; }
+	EOF
 }
 
 initramfs_init_cmdline_root_body() {
@@ -584,4 +617,116 @@ initramfs_init_autodetect_serial_setconsole_dmi_match_body() {
 	atf_check \
 		-o match:"setconsole /dev/ttyS0" \
 		initramfs-init
+}
+
+initramfs_init_hooks_execution_order_body() {
+	fake_cmdline ""
+	fake_switch_root
+	fake_sysroot_init
+	fake_hooks first second third
+
+	atf_check \
+		-o match:"early:base" \
+		-o match:"early:first" \
+		-o match:"early:second" \
+		-o match:"early:third" \
+		-o match:"hook:base" \
+		-o match:"hook:first" \
+		-o match:"hook:second" \
+		-o match:"hook:third" \
+		-o match:"late:base" \
+		-o match:"late:first" \
+		-o match:"late:second" \
+		-o match:"late:third" \
+		initramfs-init
+
+	atf_check \
+		-o match:"early:base.*early:first.*early:second.*early:third" \
+		sh -c 'initramfs-init 2>&1 | tr "\n" " "'
+}
+
+initramfs_init_hooks_cleanup_reverse_order_body() {
+	fake_cmdline ""
+	fake_switch_root
+	fake_sysroot_init
+	fake_hooks first second third
+
+	atf_check \
+		-o match:"cleanup:third" \
+		-o match:"cleanup:second" \
+		-o match:"cleanup:first" \
+		-o match:"cleanup:base" \
+		initramfs-init
+
+	atf_check \
+		-o match:"cleanup:third.*cleanup:second.*cleanup:first.*cleanup:base" \
+		sh -c 'initramfs-init 2>&1 | tr "\n" " "'
+}
+
+initramfs_init_hooks_emergency_called_body() {
+	fake_cmdline ""
+	fake_hooks
+	fake_switch_root
+
+	fake_bin nlplug-findfs <<-EOF
+		#!/bin/sh
+		exit 1
+	EOF
+
+	atf_check \
+		-s exit:124 \
+		-e ignore \
+		-o match:"emergency:base" \
+		timeout 2 initramfs-init
+}
+
+initramfs_init_hooks_all_stages_called_body() {
+	fake_cmdline ""
+	fake_switch_root
+	fake_sysroot_init
+	fake_hooks
+
+	atf_check \
+		-o match:"early:base" \
+		-o match:"hook:base" \
+		-o match:"late:base" \
+		-o match:"cleanup:base" \
+		initramfs-init
+}
+
+initramfs_init_emergency_shell_with_message_body() {
+	fake_cmdline ""
+	fake_sysroot_init
+	fake_hooks
+	fake_switch_root
+
+	# Remove init to trigger emergency shell with specific message
+	rm -f sysroot/sbin/init
+
+	# Using timeout since emergency shell starts real busybox
+	atf_check \
+		-s exit:124 \
+		-o match:"emergency:base" \
+		-o match:"/sbin/init not found in new root" \
+		timeout 2 initramfs-init
+}
+
+initramfs_init_emergency_shell_eend_failure_body() {
+	fake_cmdline ""
+	fake_hooks
+
+	echo "Here"
+
+	# Force a failure that would trigger eend emergency shell
+	fake_bin nlplug-findfs <<-EOF
+		#!/bin/sh
+		exit 1
+	EOF
+
+	# Using timeout since emergency shell starts real busybox
+	atf_check \
+		-s exit:124 \
+		-o match:"emergency:base" \
+		-o match:"Type exit to continue boot" \
+		timeout 2 initramfs-init
 }
