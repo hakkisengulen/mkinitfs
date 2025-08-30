@@ -114,7 +114,6 @@ fake_hooks() {
 			emergency() { echo "emergency:$feature"; }
 		EOF
 	done
-	# Also create a base.hook since that's the default feature
 	cat > etc/mkinitfs/features.d/base.hook <<-EOF
 		early() { echo "early:base"; }
 		hook() { echo "hook:base"; }
@@ -699,10 +698,8 @@ initramfs_init_emergency_shell_with_message_body() {
 	fake_hooks
 	fake_switch_root
 
-	# Remove init to trigger emergency shell with specific message
 	rm -f sysroot/sbin/init
 
-	# Using timeout since emergency shell starts real busybox
 	atf_check \
 		-s exit:124 \
 		-o match:"emergency:base" \
@@ -716,13 +713,11 @@ initramfs_init_emergency_shell_eend_failure_body() {
 
 	echo "Here"
 
-	# Force a failure that would trigger eend emergency shell
 	fake_bin nlplug-findfs <<-EOF
 		#!/bin/sh
 		exit 1
 	EOF
 
-	# Using timeout since emergency shell starts real busybox
 	atf_check \
 		-s exit:124 \
 		-o match:"emergency:base" \
