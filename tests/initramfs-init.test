@@ -99,7 +99,7 @@ fake_ifaces() {
 	}
 
 fake_hooks() {
-	mkdir -p lib/inithooks
+	mkdir -p usr/lib/inithooks
 	mkdir -p etc/mkinitfs
 
 	if [ $# -gt 0 ]; then
@@ -107,7 +107,7 @@ fake_hooks() {
 	fi
 
 	for feature; do
-		cat > lib/inithooks/$feature.hook <<-EOF
+		cat > usr/lib/inithooks/$feature.hook <<-EOF
 			early() { echo "early:$feature"; }
 			hook() { echo "hook:$feature"; }
 			late() { echo "late:$feature"; }
@@ -116,7 +116,7 @@ fake_hooks() {
 		EOF
 	done
 	# Also create a base.hook since that's the default feature
-	cat > lib/inithooks/base.hook <<-EOF
+	cat > usr/lib/inithooks/base.hook <<-EOF
 		early() { echo "early:base"; }
 		hook() { echo "hook:base"; }
 		late() { echo "late:base"; }

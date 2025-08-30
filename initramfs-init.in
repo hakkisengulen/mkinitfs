@@ -7,7 +7,7 @@ SINGLEMODE=no
 sysroot="$ROOT"/sysroot
 splashfile=/.splash.ctrl
 repofile="$ROOT"/tmp/repositories
-hooksdir="$ROOT"/lib/inithooks
+hooksdir="$ROOT"/usr/lib/inithooks
 
 # some helpers
 ebegin() {
