@@ -68,7 +68,7 @@ emergency_shell() {
 	if [ -n "$msg" ]; then
 		echo "$msg"
 	fi
-	exec /bin/busybox sh
+	/bin/busybox sh
 }
 
 unpack_apkovl() {
@@ -861,6 +861,7 @@ if [ -n "$KOPT_root" ]; then
 
 	exec switch_root $switch_root_opts $sysroot $chart_init "$KOPT_init" $KOPT_init_args
 	emergency_shell
+	reboot
 fi
 
 resume_from_disk
