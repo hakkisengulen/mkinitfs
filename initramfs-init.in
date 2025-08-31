@@ -33,7 +33,7 @@ eend() {
 	fi
 }
 
-. "$ROOT"/etc/mkinitfs/mkinitfs.conf
+[ -f "$ROOT/etc/mkinitfs/mkinitfs.conf" ] && . "$ROOT/etc/mkinitfs/mkinitfs.conf"
 
 run_hooks () {
 	local stage="$1"
