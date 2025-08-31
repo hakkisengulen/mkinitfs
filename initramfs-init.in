@@ -35,8 +35,6 @@ eend() {
 
 features=$(busybox grep '^features=' "$ROOT"/etc/mkinitfs/mkinitfs.conf 2>/dev/null | busybox cut -d= -f2 | busybox tr -d '"')
 
-: "${features:=base}"
-
 run_hooks () {
 	local stage="$1"
 	local ordered

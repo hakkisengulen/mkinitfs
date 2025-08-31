@@ -102,7 +102,7 @@ fake_hooks() {
 	mkdir -p etc/mkinitfs/features.d
 
 	if [ $# -gt 0 ]; then
-		echo "features=\"base $*\"" > etc/mkinitfs/mkinitfs.conf
+		echo "features=\"$*\"" > etc/mkinitfs/mkinitfs.conf
 	fi
 
 	for feature; do
@@ -114,13 +114,13 @@ fake_hooks() {
 			emergency() { echo "emergency:$feature"; }
 		EOF
 	done
-	cat > etc/mkinitfs/features.d/base.hook <<-EOF
-		early() { echo "early:base"; }
-		hook() { echo "hook:base"; }
-		late() { echo "late:base"; }
-		cleanup() { echo "cleanup:base"; }
-		emergency() { echo "emergency:base"; }
-	EOF
+	# cat > etc/mkinitfs/features.d/base.hook <<-EOF
+	# 	early() { echo "early:base"; }
+	# 	hook() { echo "hook:base"; }
+	# 	late() { echo "late:base"; }
+	# 	cleanup() { echo "cleanup:base"; }
+	# 	emergency() { echo "emergency:base"; }
+	# EOF
 }
 
 initramfs_init_cmdline_root_body() {
@@ -621,7 +621,7 @@ initramfs_init_hooks_execution_order_body() {
 	fake_cmdline ""
 	fake_switch_root
 	fake_sysroot_init
-	fake_hooks first second third
+	fake_hooks base first second third
 
 	atf_check \
 		-o match:"early:base" \
@@ -647,7 +647,7 @@ initramfs_init_hooks_cleanup_reverse_order_body() {
 	fake_cmdline ""
 	fake_switch_root
 	fake_sysroot_init
-	fake_hooks first second third
+	fake_hooks base first second third
 
 	atf_check \
 		-o match:"cleanup:third" \
@@ -663,7 +663,7 @@ initramfs_init_hooks_cleanup_reverse_order_body() {
 
 initramfs_init_hooks_emergency_called_body() {
 	fake_cmdline ""
-	fake_hooks
+	fake_hooks base
 	fake_switch_root
 
 	fake_bin nlplug-findfs <<-EOF
@@ -682,7 +682,7 @@ initramfs_init_hooks_all_stages_called_body() {
 	fake_cmdline ""
 	fake_switch_root
 	fake_sysroot_init
-	fake_hooks
+	fake_hooks base
 
 	atf_check \
 		-o match:"early:base" \
@@ -702,7 +702,6 @@ initramfs_init_emergency_shell_with_message_body() {
 
 	atf_check \
 		-s exit:124 \
-		-o match:"emergency:base" \
 		-o match:"/sbin/init not found in new root" \
 		timeout 2 initramfs-init
 }
@@ -720,7 +719,6 @@ initramfs_init_emergency_shell_eend_failure_body() {
 
 	atf_check \
 		-s exit:124 \
-		-o match:"emergency:base" \
 		-o match:"Type exit to continue boot" \
 		timeout 2 initramfs-init
 }
