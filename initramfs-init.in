@@ -38,28 +38,28 @@ features=$(busybox grep '^features=' "$ROOT"/etc/mkinitfs/mkinitfs.conf 2>/dev/n
 : "${features:=base}"
 
 run_hooks () {
-  local stage="$1"
-  local ordered
+	local stage="$1"
+	local ordered
 
-  # Reverse order for cleanup
-  if [ "$stage" = cleanup ]; then
-    set --
-    for feature in $features; do
-      set -- "$feature" "$@"
-    done
-  else
-    set -- $features
-  fi
+	# Reverse order for cleanup
+	if [ "$stage" = cleanup ]; then
+		set --
+		for feature in $features; do
+			set -- "$feature" "$@"
+		done
+	else
+		set -- $features
+	fi
 
-  for feature; do
-    for hookfile in "$hooksdir/$feature.hook"; do
-      [ -r "$hookfile" ] || continue
-      . "$hookfile"
-      if type "$stage" >/dev/null 2>&1; then
-        "$stage" || echo "[$feature] $stage failed" > /dev/kmsg
-      fi
-    done
-  done
+	for feature; do
+		for hookfile in "$hooksdir/$feature.hook"; do
+			[ -r "$hookfile" ] || continue
+			. "$hookfile"
+			if type "$stage" >/dev/null 2>&1; then
+				"$stage" || echo "[$feature] $stage failed" > /dev/kmsg
+			fi
+		done
+	done
 }
 
 emergency_shell() {
@@ -837,10 +837,10 @@ if [ -n "$KOPT_root" ]; then
 				ebegin "Mounting /usr"
 				$MOCK modprobe -a $fs 2> /dev/null
 				$MOCK nlplug-findfs \
-				      -p /sbin/mdev \
-				      ${KOPT_debug_init:+-d} \
-				      ${KOPT_uevent_buf_size:+-U $KOPT_uevent_buf_size} \
-				      $dev
+							-p /sbin/mdev \
+							${KOPT_debug_init:+-d} \
+							${KOPT_uevent_buf_size:+-U $KOPT_uevent_buf_size} \
+							$dev
 				$MOCK mount -t $fs \
 					-o ${KOPT_usrflags:-ro} \
 					$dev $sysroot/usr
