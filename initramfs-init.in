@@ -43,12 +43,15 @@ run_hooks () {
 
   # Reverse order for cleanup
   if [ "$stage" = cleanup ]; then
-    ordered=$(echo "$features" | tr ' ' '\n' | tac)
+    set --
+    for feature in $features; do
+      set -- "$feature" "$@"
+    done
   else
-    ordered=$(echo "$features" | tr ' ' '\n')
+    set -- $features
   fi
 
-  for feature in $ordered; do
+  for feature; do
     for hookfile in "$hooksdir/$feature.hook"; do
       [ -r "$hookfile" ] || continue
       . "$hookfile"
