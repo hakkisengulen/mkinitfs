@@ -37,7 +37,6 @@ eend() {
 
 run_hooks () {
 	local stage="$1"
-	local ordered
 
 	# Reverse order for cleanup
 	if [ "$stage" = cleanup ]; then
