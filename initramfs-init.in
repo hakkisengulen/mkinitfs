@@ -51,9 +51,21 @@ run_hooks () {
 	for feature; do
 		local hookfile="$hooksdir/$feature.hook"
 		if [ -r "$hookfile" ]; then
-			. "$hookfile"
-			if type "$stage" >/dev/null 2>&1; then
-				"$stage" || echo "[$feature] $stage failed" > /dev/kmsg
+			if ! (
+				. "$hookfile"
+				if type "$stage" >/dev/null 2>&1; then
+					"$stage"
+				fi
+			); then
+				echo "[$feature] $stage failed" > /dev/kmsg
+				case "$stage" in
+					early|hook)
+						emergency_shell "[$feature] $stage failed"
+						;;
+					*)
+						echo "[$feature] $stage failed" > /dev/kmsg
+						;;
+				esac
 			fi
 		fi
 	done
