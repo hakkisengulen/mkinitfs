@@ -861,7 +861,7 @@ if [ -n "$KOPT_root" ]; then
 
 	exec switch_root $switch_root_opts $sysroot $chart_init "$KOPT_init" $KOPT_init_args
 	emergency_shell
-	reboot
+	exit
 fi
 
 resume_from_disk
@@ -1149,4 +1149,4 @@ run_hooks cleanup
 exec switch_root $switch_root_opts $sysroot $chart_init "$KOPT_init" $KOPT_init_args
 
 emergency_shell
-reboot
+exit
