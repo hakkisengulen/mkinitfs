@@ -50,13 +50,13 @@ run_hooks () {
 	fi
 
 	for feature; do
-		for hookfile in "$hooksdir/$feature.hook"; do
-			[ -r "$hookfile" ] || continue
+		local hookfile="$hooksdir/$feature.hook"
+		if [ -r "$hookfile" ]; then
 			. "$hookfile"
 			if type "$stage" >/dev/null 2>&1; then
 				"$stage" || echo "[$feature] $stage failed" > /dev/kmsg
 			fi
-		done
+		fi
 	done
 }
 
