@@ -6,4 +6,3 @@
 /etc/modprobe.d/*.conf
 /etc/mdev.conf
 /sbin/nlplug-findfs
-/etc/mkinitfs/features.d/*.hook

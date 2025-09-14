@@ -68,6 +68,16 @@ initfs_base() {
 features='${features//\'/\'\\\'\'}'
 	EOF
 
+	# copy feature hooks
+	for f in $features; do
+		for fdir in $features_dirs; do
+			if [ -f "$fdir/$f.hook" ]; then
+				cp "$fdir/$f.hook" "$tmpdir"/etc/mkinitfs/features.d/
+				break
+			fi
+		done
+	done
+
 	cd "$oldpwd"
 }
 
