@@ -114,13 +114,6 @@ fake_hooks() {
 			emergency() { echo "emergency:$feature"; }
 		EOF
 	done
-	# cat > etc/mkinitfs/features.d/base.hook <<-EOF
-	# 	early() { echo "early:base"; }
-	# 	hook() { echo "hook:base"; }
-	# 	late() { echo "late:base"; }
-	# 	cleanup() { echo "cleanup:base"; }
-	# 	emergency() { echo "emergency:base"; }
-	# EOF
 }
 
 initramfs_init_cmdline_root_body() {
