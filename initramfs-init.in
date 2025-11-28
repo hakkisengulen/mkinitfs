@@ -759,6 +759,11 @@ fi
 # zpool reports /dev/zfs missing if it can't read /etc/mtab
 ln -s /proc/mounts "$ROOT"/etc/mtab
 
+# Setup network interfaces
+if $do_networking; then
+	configure_ip
+fi
+
 # check if root=... was set
 if [ -n "$KOPT_root" ]; then
 	# run nlplug-findfs before SINGLEMODE so we load keyboard drivers
@@ -850,11 +855,6 @@ $MOCK nlplug-findfs $cryptopts -p /sbin/mdev ${KOPT_debug_init:+-d} \
 	${KOPT_uevent_buf_size:+-U $KOPT_uevent_buf_size} \
 	$repoopts -a "$ROOT"/tmp/apkovls
 eend $?
-
-# Setup network interfaces
-if $do_networking; then
-	configure_ip
-fi
 
 # early console?
 if [ "$SINGLEMODE" = "yes" ]; then
