@@ -395,22 +395,33 @@ is_url() {
 # Do some tasks to make sure mounting the ZFS pool is A-OK
 prepare_zfs_root() {
 	local _root_vol=${KOPT_root#ZFS=}
-	local _root_pool=${_root_vol%%/*}
-
+	local _root_pool=$( echo ${_root_vol%%/*} )
 	# Force import if this has been imported on a different system previously.
 	# Import normally otherwise
+	# Import from zpool.cache if exist
 	if [ "$KOPT_zfs_force" = 1 ]; then
-		zpool import -N -d /dev -f $_root_pool
+		if [ -f /etc/zfs/zpool.cache ]
+		then
+			zpool import -aN -f -c /etc/zfs/zpool.cache
+		else
+			zpool import -N -d /dev -f $_root_pool
+		fi
 	else
-		zpool import -N -d /dev $_root_pool
+		if [ -f /etc/zfs/zpool.cache ]
+		then
+			zpool import -aN -c /etc/zfs/zpool.cache
+		else
+			zpool import -N -d /dev $_root_pool
+		fi
+
 	fi
 
 
 	# Ask for encryption password
-	if [ $(zpool list -H -o feature@encryption $_root_pool) = "active" ]; then
+	if [ "$(zpool list -H -o feature@encryption $_root_pool)" = "active" ]; then
 		local _encryption_root=$(zfs get -H -o value encryptionroot $_root_vol)
 		if [ "$_encryption_root" != "-" ]; then
-			eval zfs load-key $_encryption_root
+			while ! eval zfs load-key $_encryption_root; do sleep 2; done
 		fi
 	fi
 }
