@@ -31,6 +31,12 @@ set.
 \fBblacklist=\fIMODULE\fR{,\fIMODULE\fR}
 This comma-separated list names kernel modules that modprobe will reject to load.
 .TP
+\fBbootstrap_usr_merged=\fIyes\fR
+When "yes" the initramfs will be bootstrapped with the /usr-merge links in-place.
+This is mostly relevant when unpacking APKOVLs on the initramfs, and will change
+in the future to be the default, and eventually being the only option. See
+https://alpinelinux.org/posts/2025-10-01-usr-merge.html for more details
+.TP
 \fBchart\fR
 Enables bootchartd for measuring system startup speed.
 .TP
