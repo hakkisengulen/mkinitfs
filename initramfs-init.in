@@ -342,11 +342,18 @@ setup_nbd() {
 	set -- $KOPT_nbd
 	unset IFS
 	for ops; do
-		local server="${ops%:*}"
-		local port="${ops#*:}"
+		local IFS=';'
+		set -- $ops
+		unset IFS
+
+		local server="$1"
+		local port="$2"
+		local name="$3"
+
 		local device="/dev/nbd${n}"
 		[ -b "$device" ] || continue
-		nbd-client "$server" "$port" "$device" && n=$((n+1))
+
+		nbd-client ${name:+-N "$name"} "$server" "$port" "$device" && n=$((n+1))
 	done
 	[ "$n" != 0 ] || return 1
 }
